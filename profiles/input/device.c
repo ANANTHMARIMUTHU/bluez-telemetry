@@ -1241,6 +1241,22 @@ static int input_device_connected(struct input_device *idev)
 	return 0;
 }
 
+static int connect_error_to_errno(const GError *err)
+{
+	if (!err)
+		return 0;
+
+	switch (err->code) {
+	case EACCES:
+	case ECONNREFUSED:
+	case ETIMEDOUT:
+	case EHOSTDOWN:
+		return -err->code;
+	default:
+		return -EIO;
+	}
+}
+
 static void interrupt_connect_cb(GIOChannel *chan, GError *conn_err,
 							gpointer user_data)
 {
@@ -1249,7 +1265,7 @@ static void interrupt_connect_cb(GIOChannel *chan, GError *conn_err,
 	int err;
 
 	if (conn_err) {
-		err = -EIO;
+		err = connect_error_to_errno(conn_err);
 		goto failed;
 	}
 
@@ -1290,9 +1306,11 @@ static void control_connect_cb(GIOChannel *chan, GError *conn_err,
 	GIOCondition cond = G_IO_HUP | G_IO_ERR | G_IO_NVAL;
 	GIOChannel *io;
 	GError *err = NULL;
+	int connect_err = -EIO;
 
 	if (conn_err) {
 		error("%s", conn_err->message);
+		connect_err = connect_error_to_errno(conn_err);
 		goto failed;
 	}
 
@@ -1306,6 +1324,7 @@ static void control_connect_cb(GIOChannel *chan, GError *conn_err,
 				BT_IO_OPT_INVALID);
 	if (!io) {
 		error("%s", err->message);
+		connect_err = connect_error_to_errno(err);
 		g_error_free(err);
 		goto failed;
 	}
@@ -1321,7 +1340,7 @@ static void control_connect_cb(GIOChannel *chan, GError *conn_err,
 	return;
 
 failed:
-	btd_service_connecting_complete(idev->service, -EIO);
+	btd_service_connecting_complete(idev->service, connect_err);
 	g_io_channel_unref(idev->ctrl_io);
 	idev->ctrl_io = NULL;
 }
@@ -1331,6 +1350,7 @@ static int dev_connect(struct input_device *idev)
 	GError *err = NULL;
 	GIOChannel *io;
 	BtIOSecLevel sec_level;
+	int connect_err = -EIO;
 
 	if (idev->disable_sdp)
 		bt_clear_cached_session(&idev->src, &idev->dst);
@@ -1354,9 +1374,10 @@ static int dev_connect(struct input_device *idev)
 		return 0;
 
 	error("%s", err->message);
+	connect_err = connect_error_to_errno(err);
 	g_error_free(err);
 
-	return -EIO;
+	return connect_err;
 }
 
 static bool input_device_auto_reconnect(gpointer user_data)

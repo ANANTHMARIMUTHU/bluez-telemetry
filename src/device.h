@@ -129,6 +129,20 @@ int device_notify_pincode(struct btd_device *device, gboolean secure,
 							const char *pincode);
 void device_cancel_authentication(struct btd_device *device, gboolean aborted);
 gboolean device_is_authenticating(struct btd_device *device);
+
+/* Source tags for device_set_auto_connect_error() - identifies which
+ * integer namespace "value" belongs to, since btcore must interpret
+ * MGMT_STATUS_* and errno differently. */
+#define AUTO_CONNECT_ERR_SOURCE_NONE        0
+#define AUTO_CONNECT_ERR_SOURCE_MGMT_STATUS 1
+#define AUTO_CONNECT_ERR_SOURCE_ERRNO       2
+
+/* Records the outcome of a connect/reconnect attempt - explicit or
+ * self-triggered (LE kernel auto-connect, classic HID/A2DP policy-driven
+ * reconnect). Emits PropertiesChanged so btcore can observe it. */
+void device_set_auto_connect_error(struct btd_device *device,
+					uint8_t source, int32_t value);
+
 void device_add_connection(struct btd_device *dev, uint8_t bdaddr_type,
 							uint32_t flags);
 void device_remove_connection(struct btd_device *device, uint8_t bdaddr_type,

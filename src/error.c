@@ -141,7 +141,7 @@ const char *btd_error_bredr_conn_from_errno(int errno_code)
 	case EISCONN:
 		return ERR_BREDR_CONN_ALREADY_CONNECTED;
 	case EHOSTDOWN:
-		return ERR_BREDR_CONN_PAGE_TIMEOUT;
+		return ERR_BREDR_CONN_HOST_DOWN;
 	case ENOPROTOOPT:
 		return ERR_BREDR_CONN_PROFILE_UNAVAILABLE;
 	case EIO:
@@ -165,6 +165,8 @@ const char *btd_error_bredr_conn_from_errno(int errno_code)
 		return ERR_BREDR_CONN_TIMEOUT;
 	case ECONNREFUSED:
 		return ERR_BREDR_CONN_REFUSED;
+	case EACCES:
+		return ERR_BREDR_CONN_PERMISSION_DENIED;
 	case ECONNRESET:
 		return ERR_BREDR_CONN_ABORT_BY_REMOTE;
 	case ECONNABORTED:
@@ -199,10 +201,14 @@ const char *btd_error_le_conn_from_errno(int errno_code)
 		return ERR_LE_CONN_BUSY;
 	case ECONNREFUSED:
 		return ERR_LE_CONN_REFUSED;
+	case EACCES:
+		return ERR_LE_CONN_PERMISSION_DENIED;
 	case EIO:
 		return ERR_LE_CONN_CREATE_SOCKET;
 	case ETIMEDOUT:
 		return ERR_LE_CONN_TIMEOUT;
+	case EHOSTDOWN:
+		return ERR_LE_CONN_HOST_DOWN;
 	case EMLINK:
 		return ERR_LE_CONN_SYNC_CONNECT_LIMIT;
 	case ECONNRESET:

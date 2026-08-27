@@ -8601,10 +8601,21 @@ static void auth_failed_callback(uint16_t index, uint16_t length,
 {
 	const struct mgmt_ev_auth_failed *ev = param;
 	struct btd_adapter *adapter = user_data;
+	struct btd_device *device;
 
 	if (length < sizeof(*ev)) {
 		btd_error(adapter->dev_id, "Too small auth failed mgmt event");
 		return;
+	}
+
+	device = btd_adapter_find_device(adapter, &ev->addr.bdaddr,
+								ev->addr.type);
+	if (device) {
+		DBG("Auth failed dev %s mgmt status %u",
+					device_get_path(device), ev->status);
+		device_set_auto_connect_error(device,
+					AUTO_CONNECT_ERR_SOURCE_MGMT_STATUS,
+					ev->status);
 	}
 
 	bonding_attempt_complete(adapter, &ev->addr.bdaddr, ev->addr.type,
@@ -9608,6 +9619,12 @@ static void connect_failed_callback(uint16_t index, uint16_t length,
 								ev->addr.type);
 	if (device) {
 		conn_fail_notify(device, ev->status);
+
+		DBG("Connect failed dev %s mgmt status %u",
+					device_get_path(device), ev->status);
+		device_set_auto_connect_error(device,
+				AUTO_CONNECT_ERR_SOURCE_MGMT_STATUS,
+				ev->status);
 
 		/* If the device is in a bonding process cancel any auth request
 		 * sent to the agent before proceeding, but keep the bonding

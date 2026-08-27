@@ -277,6 +277,11 @@ struct btd_device {
 
 	sdp_list_t	*tmp_records;
 
+	/* Last recorded connect failure - see AUTO_CONNECT_ERR_SOURCE_* in
+	 * device.h. source==0 means none recorded. */
+	int32_t		auto_connect_err_value;
+	uint8_t		auto_connect_err_source;
+
 	bool		trusted;
 	gboolean	blocked;
 	gboolean	auto_connect;
@@ -1162,6 +1167,58 @@ static gboolean dev_property_get_rssi(const GDBusPropertyTable *property,
 	dbus_message_iter_append_basic(iter, DBUS_TYPE_INT16, &val);
 
 	return TRUE;
+}
+
+static gboolean dev_property_exists_auto_connect_error(
+			const GDBusPropertyTable *property, void *data)
+{
+	struct btd_device *dev = data;
+
+	return dev->auto_connect_err_source != AUTO_CONNECT_ERR_SOURCE_NONE;
+}
+
+static gboolean dev_property_get_auto_connect_error(
+			const GDBusPropertyTable *property,
+			DBusMessageIter *iter, void *data)
+{
+	struct btd_device *dev = data;
+	DBusMessageIter entry;
+	uint8_t source = dev->auto_connect_err_source;
+	dbus_int32_t value = dev->auto_connect_err_value;
+
+	dbus_message_iter_open_container(iter, DBUS_TYPE_STRUCT, NULL, &entry);
+	dbus_message_iter_append_basic(&entry, DBUS_TYPE_BYTE, &source);
+	dbus_message_iter_append_basic(&entry, DBUS_TYPE_INT32, &value);
+	dbus_message_iter_close_container(iter, &entry);
+
+	return TRUE;
+}
+
+void device_set_auto_connect_error(struct btd_device *device,
+					uint8_t source, int32_t value)
+{
+	if (!device)
+		return;
+
+	device->auto_connect_err_source = source;
+
+	if (source == AUTO_CONNECT_ERR_SOURCE_NONE) {
+		device->auto_connect_err_value = 0;
+		info("AutoConnectError cleared dev %s", device->path);
+	} else if (source == AUTO_CONNECT_ERR_SOURCE_ERRNO) {
+		device->auto_connect_err_value = value;
+		info("AutoConnectError dev %s errno %d (%s)",
+			device->path, value, strerror(value));
+	} else {
+		device->auto_connect_err_value = value;
+		info("AutoConnectError dev %s mgmt status %d",
+			device->path, value);
+	}
+
+	DBG("Emitting AutoConnectError property for %s", device->path);
+
+	g_dbus_emit_property_changed(dbus_conn, device->path, DEVICE_INTERFACE,
+						"AutoConnectError");
 }
 
 static gboolean dev_property_exists_rssi(const GDBusPropertyTable *property,
@@ -2228,6 +2285,17 @@ static void device_profile_connected(struct btd_device *dev,
 done:
 	g_slist_free(dev->pending);
 	dev->pending = NULL;
+
+	/* Mirrors the "services connected" check below: a single profile
+	 * failing is not a connect failure if another one came up. */
+	if (err && !find_service_with_state(dev->services,
+					BTD_SERVICE_STATE_CONNECTED)) {
+		DBG("Profile connect failed dev %s profile %s err %d (%s) "
+			"explicit-caller %s", dev->path, profile->name, -err,
+			strerror(-err), dev->connect ? "yes" : "no");
+		device_set_auto_connect_error(dev,
+				AUTO_CONNECT_ERR_SOURCE_ERRNO, -err);
+	}
 
 	if (!dev->connect)
 		return;
@@ -3485,6 +3553,9 @@ static const GDBusPropertyTable device_properties[] = {
 	{ "LegacyPairing", "b", dev_property_get_legacy },
 	{ "RSSI", "n", dev_property_get_rssi, NULL, dev_property_exists_rssi },
 	{ "Connected", "b", dev_property_get_connected },
+	{ "AutoConnectError", "(yi)",
+				dev_property_get_auto_connect_error,
+				NULL, dev_property_exists_auto_connect_error },
 	{ "UUIDs", "as", dev_property_get_uuids },
 	{ "Modalias", "s", dev_property_get_modalias, NULL,
 						dev_property_exists_modalias },
@@ -6024,13 +6095,28 @@ static void att_connect_cb(GIOChannel *io, GError *gerr, gpointer user_data)
 			adapter_connect_list_add(device->adapter, device);
 		}
 
+		switch (gerr->code) {
+		case EACCES:
+		case ECONNREFUSED:
+		case ETIMEDOUT:
+		case EHOSTDOWN:
+			err = -gerr->code;
+			DBG("Connection error preserved: code %d (%s)",
+				gerr->code, strerror(gerr->code));
+			break;
+		default:
+			err = -ECONNABORTED;
+			DBG("Connection error fallback: code %d (%s)",
+				gerr->code, strerror(gerr->code));
+			break;
+		}
+
 		if (device->browse)
 			browse_request_complete(device->browse,
 						BROWSE_GATT,
 						device->bdaddr_type,
-						-ECONNABORTED);
+						err);
 
-		err = -ECONNABORTED;
 		goto done;
 	}
 
@@ -6061,7 +6147,18 @@ done:
 	if (!err)
 		device_browse_gatt(device, NULL);
 
+	if (err < 0) {
+		DBG("LE connect failed dev %s err %d (%s) explicit-caller %s",
+			device->path, -err, strerror(-err),
+			device->connect ? "yes" : "no");
+		device_set_auto_connect_error(device,
+				AUTO_CONNECT_ERR_SOURCE_ERRNO, -err);
+	}
+
 	if (device->connect) {
+		if (err < 0)
+			DBG("Sending connection error: errno %d, reason %s",
+				-err, btd_error_le_conn_from_errno(err));
 		if (err < 0)
 			reply = btd_error_failed(device->connect,
 					btd_error_le_conn_from_errno(err));

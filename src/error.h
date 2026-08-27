@@ -19,6 +19,7 @@
 #define ERR_BREDR_CONN_ALREADY_CONNECTED	"br-connection-already-"\
 						"connected"
 #define ERR_BREDR_CONN_PAGE_TIMEOUT		"br-connection-page-timeout"
+#define ERR_BREDR_CONN_HOST_DOWN		"br-connection-host-down"
 #define ERR_BREDR_CONN_PROFILE_UNAVAILABLE	"br-connection-profile-"\
 						"unavailable"
 #define ERR_BREDR_CONN_SDP_SEARCH		"br-connection-sdp-search"
@@ -36,6 +37,7 @@
 						"connection-limit"
 #define ERR_BREDR_CONN_TIMEOUT			"br-connection-timeout"
 #define ERR_BREDR_CONN_REFUSED			"br-connection-refused"
+#define ERR_BREDR_CONN_PERMISSION_DENIED	"br-connection-permission-denied"
 #define ERR_BREDR_CONN_ABORT_BY_REMOTE		"br-connection-aborted-by-"\
 						"remote"
 #define ERR_BREDR_CONN_ABORT_BY_LOCAL		"br-connection-aborted-by-"\
@@ -55,8 +57,10 @@
 #define ERR_LE_CONN_MEMORY_ALLOC	"le-connection-memory-allocation"
 #define ERR_LE_CONN_BUSY		"le-connection-busy"
 #define ERR_LE_CONN_REFUSED		"le-connection-refused"
+#define ERR_LE_CONN_PERMISSION_DENIED	"le-connection-permission-denied"
 #define ERR_LE_CONN_CREATE_SOCKET	"le-connection-create-socket"
 #define ERR_LE_CONN_TIMEOUT		"le-connection-timeout"
+#define ERR_LE_CONN_HOST_DOWN		"le-connection-host-down"
 #define ERR_LE_CONN_SYNC_CONNECT_LIMIT	"le-connection-concurrent-connection-"\
 					"limit"
 #define ERR_LE_CONN_ABORT_BY_REMOTE	"le-connection-abort-by-remote"

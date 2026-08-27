@@ -323,10 +323,12 @@ static int error_to_errno(struct avdtp_error *err)
 
 	perr = avdtp_error_posix_errno(err);
 	switch (perr) {
+	case EACCES:
 	case EHOSTDOWN:
 	case ECONNABORTED:
 	case EBADE:
 	case ECONNREFUSED:
+	case ETIMEDOUT:
 		return -perr;
 	default:
 		/*
