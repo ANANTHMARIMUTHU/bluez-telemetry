@@ -329,11 +329,15 @@ static int error_to_errno(struct avdtp_error *err)
 	case EBADE:
 	case ECONNREFUSED:
 	case ETIMEDOUT:
+		DBG("RDK_BT_FAILURE: A2DP preserves errno %d (%s)", perr,
+							strerror(perr));
 		return -perr;
 	default:
 		/*
 		 * An unexpect error has occurred setup may be attempted again.
 		 */
+		DBG("RDK_BT_FAILURE: A2DP maps errno %d (%s) to EAGAIN",
+						perr, strerror(perr));
 		return -EAGAIN;
 	}
 }

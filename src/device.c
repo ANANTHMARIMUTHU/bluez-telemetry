@@ -1204,18 +1204,18 @@ void device_set_auto_connect_error(struct btd_device *device,
 
 	if (source == AUTO_CONNECT_ERR_SOURCE_NONE) {
 		device->auto_connect_err_value = 0;
-		info("AutoConnectError cleared dev %s", device->path);
+		DBG("RDK_BT_FAILURE: AutoConnectError cleared dev %s", device->path);
 	} else if (source == AUTO_CONNECT_ERR_SOURCE_ERRNO) {
 		device->auto_connect_err_value = value;
-		info("AutoConnectError dev %s errno %d (%s)",
+		DBG("RDK_BT_FAILURE: AutoConnectError dev %s errno %d (%s)",
 			device->path, value, strerror(value));
 	} else {
 		device->auto_connect_err_value = value;
-		info("AutoConnectError dev %s mgmt status %d",
+		DBG("RDK_BT_FAILURE: AutoConnectError dev %s mgmt status %d",
 			device->path, value);
 	}
 
-	DBG("Emitting AutoConnectError property for %s", device->path);
+	DBG("RDK_BT_FAILURE: emitting AutoConnectError property for %s", device->path);
 
 	g_dbus_emit_property_changed(dbus_conn, device->path, DEVICE_INTERFACE,
 						"AutoConnectError");
@@ -2290,7 +2290,7 @@ done:
 	 * failing is not a connect failure if another one came up. */
 	if (err && !find_service_with_state(dev->services,
 					BTD_SERVICE_STATE_CONNECTED)) {
-		DBG("Profile connect failed dev %s profile %s err %d (%s) "
+		DBG("RDK_BT_FAILURE: profile connect failed dev %s profile %s err %d (%s) "
 			"explicit-caller %s", dev->path, profile->name, -err,
 			strerror(-err), dev->connect ? "yes" : "no");
 		device_set_auto_connect_error(dev,
@@ -6101,12 +6101,12 @@ static void att_connect_cb(GIOChannel *io, GError *gerr, gpointer user_data)
 		case ETIMEDOUT:
 		case EHOSTDOWN:
 			err = -gerr->code;
-			DBG("Connection error preserved: code %d (%s)",
+			DBG("RDK_BT_FAILURE: LE preserves errno %d (%s)",
 				gerr->code, strerror(gerr->code));
 			break;
 		default:
 			err = -ECONNABORTED;
-			DBG("Connection error fallback: code %d (%s)",
+			DBG("RDK_BT_FAILURE: LE maps errno %d (%s) to ECONNABORTED",
 				gerr->code, strerror(gerr->code));
 			break;
 		}
@@ -6148,7 +6148,7 @@ done:
 		device_browse_gatt(device, NULL);
 
 	if (err < 0) {
-		DBG("LE connect failed dev %s err %d (%s) explicit-caller %s",
+		DBG("RDK_BT_FAILURE: LE connect failed dev %s err %d (%s) explicit-caller %s",
 			device->path, -err, strerror(-err),
 			device->connect ? "yes" : "no");
 		device_set_auto_connect_error(device,
@@ -6157,7 +6157,7 @@ done:
 
 	if (device->connect) {
 		if (err < 0)
-			DBG("Sending connection error: errno %d, reason %s",
+			DBG("RDK_BT_FAILURE: sending LE connection error errno %d reason %s",
 				-err, btd_error_le_conn_from_errno(err));
 		if (err < 0)
 			reply = btd_error_failed(device->connect,

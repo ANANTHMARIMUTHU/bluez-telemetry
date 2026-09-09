@@ -8611,7 +8611,7 @@ static void auth_failed_callback(uint16_t index, uint16_t length,
 	device = btd_adapter_find_device(adapter, &ev->addr.bdaddr,
 								ev->addr.type);
 	if (device) {
-		DBG("Auth failed dev %s mgmt status %u",
+		DBG("RDK_BT_FAILURE: auth failed dev %s mgmt status %u",
 					device_get_path(device), ev->status);
 		device_set_auto_connect_error(device,
 					AUTO_CONNECT_ERR_SOURCE_MGMT_STATUS,
@@ -9620,7 +9620,7 @@ static void connect_failed_callback(uint16_t index, uint16_t length,
 	if (device) {
 		conn_fail_notify(device, ev->status);
 
-		DBG("Connect failed dev %s mgmt status %u",
+		DBG("RDK_BT_FAILURE: connect failed dev %s mgmt status %u",
 					device_get_path(device), ev->status);
 		device_set_auto_connect_error(device,
 				AUTO_CONNECT_ERR_SOURCE_MGMT_STATUS,

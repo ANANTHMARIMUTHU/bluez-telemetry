@@ -1251,8 +1251,12 @@ static int connect_error_to_errno(const GError *err)
 	case ECONNREFUSED:
 	case ETIMEDOUT:
 	case EHOSTDOWN:
+		DBG("RDK_BT_FAILURE: HID preserves errno %d (%s)", err->code,
+							strerror(err->code));
 		return -err->code;
 	default:
+		DBG("RDK_BT_FAILURE: HID maps errno %d (%s) to EIO", err->code,
+							strerror(err->code));
 		return -EIO;
 	}
 }
